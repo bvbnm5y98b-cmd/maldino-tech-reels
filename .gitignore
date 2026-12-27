@@ -1,0 +1,9 @@
+# Generated outputs & scratch frames
+frames/
+previews/
+out/
+audio/*.wav
+*.mp4
+*.log
+node_modules/
+.DS_Store

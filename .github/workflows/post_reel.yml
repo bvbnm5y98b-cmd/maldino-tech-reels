@@ -1,0 +1,124 @@
+name: Auto-Post Maldino Tech Reel
+
+on:
+  # Every day at 18:30 UTC (19:30 / 20:30 Morocco time)
+  schedule:
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+    inputs:
+      topic_id:
+        description: 'Optional topic id from topics.json (leave empty for next ready)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Render & verify without publishing to Instagram'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build_and_publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg, fonts, and verify Chrome
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-roboto fonts-jetbrains-mono fonts-lato
+          which google-chrome || (
+            curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
+            sudo apt-get install -y -qq /tmp/chrome.deb
+            rm -f /tmp/chrome.deb
+          )
+          ffmpeg -version | head -n 1
+          google-chrome --version
+
+      - name: Pick next topic from topics.json
+        id: pick
+        run: |
+          if [ -n "${{ inputs.topic_id }}" ]; then
+            node scripts/pick_next_topic.mjs --topic "${{ inputs.topic_id }}"
+          else
+            node scripts/pick_next_topic.mjs
+          fi
+
+      - name: Stop cleanly if no ready topics remain
+        if: steps.pick.outputs.found != 'true'
+        run: echo "All topics posted! Add new items to topics.json."
+
+      - name: Generate 128 BPM soundtrack & SFX
+        if: steps.pick.outputs.found == 'true'
+        run: |
+          python3 generate_audio.py \
+            --duration "${{ steps.pick.outputs.duration }}" \
+            --output out/soundtrack.wav
+
+      - name: Render 1080x1920 MP4 Reel
+        if: steps.pick.outputs.found == 'true'
+        run: |
+          node render.mjs \
+            --html "${{ steps.pick.outputs.template }}" \
+            --topic-file out/topic.json \
+            --audio out/soundtrack.wav \
+            --duration "${{ steps.pick.outputs.duration }}" \
+            --out "out/${{ steps.pick.outputs.video_filename }}"
+
+      - name: Upload MP4 as GitHub Actions artifact
+        if: steps.pick.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ steps.pick.outputs.topic_id }}
+          path: out/${{ steps.pick.outputs.video_filename }}
+          retention-days: 7
+
+      - name: Upload MP4 to GitHub Release (public URL for Instagram Graph API)
+        if: steps.pick.outputs.found == 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="reels-latest"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Maldino Tech Auto Reels" --notes "Public MP4 hosting for Instagram Graph API publishing."
+          gh release upload "$TAG" "out/${{ steps.pick.outputs.video_filename }}" --clobber
+
+      - name: Publish Reel to Instagram (or Dry Run)
+        id: publish
+        if: steps.pick.outputs.found == 'true'
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          VIDEO_URL: https://github.com/${{ github.repository }}/releases/download/reels-latest/${{ steps.pick.outputs.video_filename }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/publish_instagram.mjs --dry-run --caption-file out/caption.txt
+          else
+            node scripts/publish_instagram.mjs --caption-file out/caption.txt
+          fi
+
+      - name: Mark topic as posted in topics.json
+        if: steps.pick.outputs.found == 'true' && inputs.dry_run != true && steps.publish.outputs.media_id != ''
+        run: |
+          node scripts/mark_posted.mjs \
+            --topic "${{ steps.pick.outputs.topic_id }}" \
+            --media-id "${{ steps.publish.outputs.media_id }}"
+          git config user.name "maldino-tech-bot"
+          git config user.email "bot@maldinotech.local"
+          git add topics.json
+          git commit -m "chore: mark ${{ steps.pick.outputs.topic_id }} as posted [skip ci]"
+          git push

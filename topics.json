@@ -1,0 +1,223 @@
+[
+  {
+    "id": "abs",
+    "status": "ready",
+    "template": "index.html",
+    "duration": 56,
+    "accent": "#00E5FF",
+    "accent2": "#00FFA3",
+    "title": "Système ABS",
+    "subtitle": "Anti-lock Braking System",
+    "badge": "MALDINO TECH",
+    "hook": "Tkhayel kat-freni b jehd f trig...",
+    "question": "Chno kaydir système ABS bach y7mi 7yatek f frenage d'urgence?",
+    "caption": "Kifach kaykhdem système ABS f tonobil dyalek? 🚗⚡\n\nF frenage d'urgence, bla ABS rwayed kayblockiw w tonobil katza3laq. B ABS, capteur kayb3et signal l'ECU li kay7akem f pression 15 hta l 20 merra f taniya!\n\nChmen système bghiti n-cher7o f l'vidéo jay? Ktebha f commentaire 👇\n\n#MaldinoTech #ABS #Mecanique #AutoMaroc #TechDarija #Voiture #SecuriteRoutiere #Automobile #Maroc #ReelsMaroc",
+    "postedAt": null,
+    "igMediaId": null
+  },
+  {
+    "id": "turbo",
+    "status": "ready",
+    "template": "template.html",
+    "duration": 48,
+    "accent": "#00E5FF",
+    "accent2": "#FF6B35",
+    "badge": "TURBOCHARGER",
+    "title": "SYSTÈME TURBO",
+    "subtitle": "Surcompression d'air",
+    "hook": "Kifach moteur sghir kay3ti qowa kbira?",
+    "question": "Chno howa s-serr dyal Turbo li kayzid l'puissance?",
+    "compareBad": {
+      "label": "SANS TURBO",
+      "stat": "AIR NORMAL · 1.0 BAR",
+      "msg": "Hawa qlil = 7ariq ad3af w consommation tal3a!"
+    },
+    "compareGood": {
+      "label": "AVEC TURBO",
+      "stat": "AIR COMPRESSÉ · 2.2 BAR",
+      "msg": "Hawa kter = combustion aqwa w couple tal3!"
+    },
+    "components": [
+      { "num": "01", "title": "Turbine d'échappement", "desc": "Katdour b ghaz li kharej men moteur", "color": "#FF6B35" },
+      { "num": "02", "title": "Compresseur", "desc": "Kaydakh hawa jdid w kaydaghto", "color": "#00E5FF" },
+      { "num": "03", "title": "Intercooler", "desc": "Kaybered hawa bach ytzad densité", "color": "#8B5CF6" },
+      { "num": "04", "title": "Wastegate", "desc": "Kat7akem f pression bach ma ytfrejch", "color": "#00FFA3" }
+    ],
+    "signal": {
+      "tag": "PRESSION BOOST",
+      "title": "CAPTEUR MAP & BOOST",
+      "unit": "BAR",
+      "okText": "1.5 BAR · BOOST STABLE",
+      "alertText": "2.4 BAR · OVERBOOST!",
+      "descOk": "Capteur MAP kayqis pression w kayb3etha l'ECU",
+      "descAlert": "Ila zadet pression bezaf: Wastegate katfta7!"
+    },
+    "cycle": [
+      { "step": "01 GAZ", "detail": "Ghaz d'échappement kaydower turbine", "bar": 45, "color": "#FF6B35" },
+      { "step": "02 BOOST", "detail": "Compresseur kaydaght hawa l'moteur", "bar": 115, "color": "#00E5FF" },
+      { "step": "03 RÉGULATION", "detail": "Wastegate kat7mi moteur men overboost", "bar": 95, "color": "#00FFA3" }
+    ],
+    "benefits": [
+      { "tag": "PUISSANCE", "title": "QOWA KTER +40%", "desc": "Moteur sghir b performance kbira w couple mtin.", "color": "#00E5FF" },
+      { "tag": "ÉCONOMIE", "title": "CONSOMMATION QAL", "desc": "Burn efficace dyal l'essence/diesel f trig.", "color": "#00FFA3" },
+      { "tag": "ÉCOLOGIE", "title": "CO2 MQELL", "desc": "Downsizing kaynqes men inbi3athat d'ghaz.", "color": "#8B5CF6" }
+    ],
+    "kpi": { "leftVal": "150k", "leftLbl": "RPM TURBINE", "rightVal": "+40%", "rightLbl": "GAIN COUPLE" },
+    "caption": "Kifach kaykhdem Turbo f tonobil? 🌀🔥\n\nTurbo kaystaghll ghaz d'échappement bach ydower compresseur w yzid hawa m-daght l'moteur. Natiija: puissance kter b consommation qal!\n\nBghiti video 3la l'entretien dyal Turbo bach ma ykhserch? Kteb 'TURBO' f commentaire 👇\n\n#MaldinoTech #Turbo #Mecanique #AutoMaroc #TechDarija #Moteur #Voiture #ReelsMaroc",
+    "postedAt": null,
+    "igMediaId": null
+  },
+  {
+    "id": "esp",
+    "status": "ready",
+    "template": "template.html",
+    "duration": 48,
+    "accent": "#8B5CF6",
+    "accent2": "#00E5FF",
+    "title": "SYSTÈME ESP",
+    "subtitle": "Electronic Stability Program",
+    "hook": "Tonobil bghat t-derrapi f virage?",
+    "question": "Kifach ESP kayrejje3 tonobil l'trajectoire f milisecondes?",
+    "compareBad": {
+      "label": "SANS ESP",
+      "stat": "PERTE DE CONTRÔLE",
+      "msg": "Tonobil katkhrej men virage (sous/sur-virage)!"
+    },
+    "compareGood": {
+      "label": "AVEC ESP",
+      "stat": "STABILITÉ CORRIGÉE",
+      "msg": "Freinage séléctif 3la rwida wa7da kayqadd l'masar!"
+    },
+    "components": [
+      { "num": "01", "title": "Capteur angle volant", "desc": "Kay3ref fin bgha chifor ydour", "color": "#00E5FF" },
+      { "num": "02", "title": "Capteur lacet (Yaw)", "desc": "Kayqis doran tonobil 3la rasha", "color": "#8B5CF6" },
+      { "num": "03", "title": "Capteurs ABS", "desc": "Kayqiso sor3a dyal koul rwida", "color": "#FFB020" },
+      { "num": "04", "title": "Bloc hydraulique", "desc": "Kayfreni rwida mo7adada bou7dha", "color": "#00FFA3" }
+    ],
+    "signal": {
+      "tag": "ANALYSE TRAJECTOIRE",
+      "title": "COMPARAISON VOLANT / YAW",
+      "unit": "DEG/S",
+      "okText": "MASAR M-QAD · STABLE",
+      "alertText": "DÉRIVE DÉTECTÉE!",
+      "descOk": "ECU kayqaren bin itijah volant w itijah tonobil",
+      "descAlert": "Ila kan farq: ESP kaytdakhel f 20 ms!"
+    },
+    "cycle": [
+      { "step": "01 DÉTECTION", "detail": "Capteur yaw kaylqa dérive f virage", "bar": 65, "color": "#8B5CF6" },
+      { "step": "02 FREINAGE", "detail": "Kayfreni rwida wa7da bach yrejje3 l'équilibre", "bar": 120, "color": "#00E5FF" },
+      { "step": "03 STABILITÉ", "detail": "Kaynqes couple moteur bach tbqa m-thabta", "bar": 80, "color": "#00FFA3" }
+    ],
+    "benefits": [
+      { "tag": "ANTI-DÉRAPE", "title": "VIRAGE B AMANE", "desc": "Kaymna3 sous-virage w sur-virage f trig.", "color": "#8B5CF6" },
+      { "tag": "RAPIDITÉ", "title": "CORRECTION < 20ms", "desc": "Asra3 men réaction dyal chifor b bezaf.", "color": "#00E5FF" },
+      { "tag": "SAUVETAGE", "title": "CHTA & ZLAQ", "desc": "Hamiyat kaswa f triq fazga wla ghabra.", "color": "#00FFA3" }
+    ],
+    "kpi": { "leftVal": "<20ms", "leftLbl": "TEMPS RÉACTION", "rightVal": "4×", "rightLbl": "ROUES GÉRÉES" },
+    "caption": "Chno howa l'farq bin ABS w ESP? 🛞⚡\n\nABS kay7mi rwayed men blocage f frenage. ESP kaymna3 tonobil t-derrapi f virage b freinage sélectif 3la rwida wa7da!\n\nDima khalli ESP cha3el f triq. Chmen système jay? 👇\n\n#MaldinoTech #ESP #ABS #SecuriteRoutiere #AutoMaroc #TechDarija #Mecanique #ReelsMaroc",
+    "postedAt": null,
+    "igMediaId": null
+  },
+  {
+    "id": "airbag",
+    "status": "ready",
+    "template": "template.html",
+    "duration": 48,
+    "accent": "#FF2E54",
+    "accent2": "#FFB020",
+    "title": "SYSTÈME AIRBAG",
+    "subtitle": "Supplemental Restraint System",
+    "hook": "Kifach Airbag kaytneffekh f 30ms?",
+    "question": "Asra3 men rmat l'3in: chno kaywqa3 mnin katwqa3 sadma?",
+    "compareBad": {
+      "label": "SANS AIRBAG",
+      "stat": "IMPACT DIRECT",
+      "msg": "Raas w sder kayt-darbo direct m3a volant!"
+    },
+    "compareGood": {
+      "label": "AVEC AIRBAG",
+      "stat": "DÉPLOIEMENT 30 ms",
+      "msg": "Wisada d'hawa katmtas s-sadma w kat7mik!"
+    },
+    "components": [
+      { "num": "01", "title": "Capteurs de choc", "desc": "Kayqiso décélération l'qwiya (G-force)", "color": "#FF2E54" },
+      { "num": "02", "title": "Calculateur SRS", "desc": "Kayqarer wach yfta7 airbag wla la", "color": "#FFB020" },
+      { "num": "03", "title": "Générateur de gaz", "desc": "Réaction chimique katwelled gaz b zerba", "color": "#00E5FF" },
+      { "num": "04", "title": "Sac en nylon", "desc": "Kaytneffekh w kaytfach men ba3d 100ms", "color": "#00FFA3" }
+    ],
+    "signal": {
+      "tag": "CAPTEUR G-FORCE",
+      "title": "SIGNAL DÉCÉLÉRATION",
+      "unit": "G",
+      "okText": "1.2 G · CONDUITE NORMALE",
+      "alertText": "35 G · CHOC VIOLENT!",
+      "descOk": "SRS kayraqeb l'G-force koul millisecondes",
+      "descAlert": "Signal kaywssel l'allumeur -> Déploiement!"
+    },
+    "cycle": [
+      { "step": "01 IMPACT", "detail": "Capteur kaydetecti choc > 20 G", "bar": 135, "color": "#FF2E54" },
+      { "step": "02 GONFLAGE", "detail": "Gaz kay3emmer l'airbag f 30ms", "bar": 120, "color": "#FFB020" },
+      { "step": "03 AMORTI", "detail": "Airbag kaytfach b chwya bach ma ydorkch", "bar": 30, "color": "#00FFA3" }
+    ],
+    "benefits": [
+      { "tag": "VITESSE", "title": "30 MILLISECONDES", "desc": "Asra3 men rmat l'3in b 5 merrat!", "color": "#FF2E54" },
+      { "tag": "PROTECTION", "title": "AMORTI TOTAL", "desc": "Kaywze3 quwat sadma 3la jism kaml.", "color": "#FFB020" },
+      { "tag": "COMBINÉ", "title": "M3A CEINTURE", "desc": "Airbag + Ceinture = akbar amane momkin.", "color": "#00FFA3" }
+    ],
+    "kpi": { "leftVal": "30ms", "leftLbl": "GONFLAGE", "rightVal": "300km/h", "rightLbl": "VITESSE GAZ" },
+    "caption": "Kifach Airbag kaytneffekh f 30 millisecondes? 💥🛡️\n\nAirbag asra3 men rmat l'3in b 5 merrat! Walakin ma khdemch bo7do — dima ddir l'ceinture de sécurité.\n\nPartagi had l'vidéo m3a chi wa7ed kayhmek! ❤️\n\n#MaldinoTech #Airbag #SRS #SecuriteRoutiere #AutoMaroc #TechDarija #Maroc #ReelsMaroc",
+    "postedAt": null,
+    "igMediaId": null
+  },
+  {
+    "id": "injecteurs",
+    "status": "ready",
+    "template": "template.html",
+    "duration": 48,
+    "accent": "#00FFA3",
+    "accent2": "#00E5FF",
+    "title": "INJECTION DIRECTE",
+    "subtitle": "Système d'injection électronique",
+    "hook": "Kifach carburant kaydkhol l'moteur?",
+    "question": "Chno kaydir injecteur f 1 milliseconde?",
+    "compareBad": {
+      "label": "CARBURATEUR",
+      "stat": "DOSAGE IMPRÉCIS",
+      "msg": "Consommation tal3a w pollution kter!"
+    },
+    "compareGood": {
+      "label": "INJECTION ÉLEC.",
+      "stat": "DOSAGE EXACT · 2000 BAR",
+      "msg": "Pulvérisation nadiya = économie w puissance!"
+    },
+    "components": [
+      { "num": "01", "title": "Pompe haute pression", "desc": "Katdaght carburant hta l 2000 bar", "color": "#00FFA3" },
+      { "num": "02", "title": "Rampe commune", "desc": "Katwze3 carburant 3la ga3 les cylindres", "color": "#00E5FF" },
+      { "num": "03", "title": "Calculateur ECU", "desc": "Kay7seb qyas exact d'carburant", "color": "#8B5CF6" },
+      { "num": "04", "title": "Injecteurs", "desc": "Kayrechho carburant b zerba w diqqa", "color": "#FFB020" }
+    ],
+    "signal": {
+      "tag": "COMMANDE PWM",
+      "title": "SIGNAL ÉLECTRIQUE INJECTEUR",
+      "unit": "MS",
+      "okText": "1.8 ms · INJECTION PRÉCISE",
+      "alertText": "INJECTEUR BOUCHÉ!",
+      "descOk": "ECU kayfta7 injecteur b impulsion électrique",
+      "descAlert": "Khas nettoyage wla diagnostic OB2!"
+    },
+    "cycle": [
+      { "step": "01 PRESSION", "detail": "Pompe katrf3 pression l'rampe commune", "bar": 130, "color": "#00FFA3" },
+      { "step": "02 SIGNAL", "detail": "ECU kayb3et pulse électrique l'injecteur", "bar": 110, "color": "#00E5FF" },
+      { "step": "03 PULVÉRISATION", "detail": "Carburant kaytkhlat m3a hawa w kayt7req", "bar": 95, "color": "#FFB020" }
+    ],
+    "benefits": [
+      { "tag": "ÉCONOMIE", "title": "CONSOMMATION -20%", "desc": "Koul noqta dyal carburant katstaghll.", "color": "#00FFA3" },
+      { "tag": "DOUCEUR", "title": "MOTEUR SILENCIEUX", "desc": "Pré-injection katnqes s-sot w vibrations.", "color": "#00E5FF" },
+      { "tag": "COUPLE", "title": "ACCÉLÉRATION NADIA", "desc": "Réponse f l'blassa mnin katdghat pédale.", "color": "#8B5CF6" }
+    ],
+    "kpi": { "leftVal": "2000", "leftLbl": "BAR PRESSION", "rightVal": "1.8ms", "rightLbl": "OUVERTURE" },
+    "caption": "Kifach kaykhdem système d'injection électronique (Common Rail)? ⛽⚡\n\nHta l 2000 bar dyal pression w ouverture f 1.8 ms bach moteur y3ti akbar puissance b aqal consommation!\n\nSauvegardi l'vidéo bach tbqa 3ndek! 💾\n\n#MaldinoTech #Injection #CommonRail #Mecanique #AutoMaroc #TechDarija #Diesel #ReelsMaroc",
+    "postedAt": null,
+    "igMediaId": null
+  }
+]

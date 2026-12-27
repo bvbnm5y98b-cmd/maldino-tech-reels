@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Maldino Tech — Auto Reels Template</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #03040A; color: #fff;
+    font-family: 'Lato', 'Roboto', sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  canvas { width: 1080px; height: 1920px; display: block; background: #05070E; }
+  body:not(.capture) canvas {
+    width: auto; height: 94vh; max-width: 96vw; aspect-ratio: 9 / 16;
+    border-radius: 16px; border: 1px solid rgba(0,229,255,0.25);
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('capture') === '1') document.body.classList.add('capture');
+
+  const W = 1080, H = 1920;
+  const BPM = 128, BEAT = 60 / BPM;
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d', { alpha: false });
+
+  // Default fallback topic if opened directly without injection
+  const DEFAULT_TOPIC = {
+    id: 'turbo',
+    duration: 48,
+    accent: '#00E5FF',
+    accent2: '#FF6B35',
+    badge: 'TURBOCHARGER',
+    title: 'SYSTÈME TURBO',
+    subtitle: "Surcompression d'air",
+    hook: 'Kifach moteur sghir kay3ti qowa kbira?',
+    question: "Chno howa s-serr dyal Turbo li kayzid l'puissance?",
+    compareBad: { label: 'SANS TURBO', stat: 'AIR NORMAL · 1.0 BAR', msg: 'Hawa qlil = 7ariq ad3af w consommation tal3a!' },
+    compareGood: { label: 'AVEC TURBO', stat: 'AIR COMPRESSÉ · 2.2 BAR', msg: 'Hawa kter = combustion aqwa w couple tal3!' },
+    components: [
+      { num: '01', title: "Turbine d'échappement", desc: 'Katdour b ghaz li kharej men moteur', color: '#FF6B35' },
+      { num: '02', title: 'Compresseur', desc: 'Kaydakh hawa jdid w kaydaghto', color: '#00E5FF' },
+      { num: '03', title: 'Intercooler', desc: 'Kaybered hawa bach ytzad densité', color: '#8B5CF6' },
+      { num: '04', title: 'Wastegate', desc: 'Kat7akem f pression bach ma ytfrejch', color: '#00FFA3' },
+    ],
+    signal: {
+      tag: 'PRESSION BOOST',
+      title: 'CAPTEUR MAP & BOOST',
+      unit: 'BAR',
+      okText: '1.5 BAR · BOOST STABLE',
+      alertText: '2.4 BAR · OVERBOOST!',
+      descOk: "Capteur MAP kayqis pression w kayb3etha l'ECU",
+      descAlert: 'Ila zadet pression bezaf: Wastegate katfta7!',
+    },
+    cycle: [
+      { step: '01 GAZ', detail: "Ghaz d'échappement kaydower turbine", bar: 45, color: '#FF6B35' },
+      { step: '02 BOOST', detail: "Compresseur kaydaght hawa l'moteur", bar: 115, color: '#00E5FF' },
+      { step: '03 RÉGULATION', detail: 'Wastegate kat7mi moteur men overboost', bar: 95, color: '#00FFA3' },
+    ],
+    benefits: [
+      { tag: 'PUISSANCE', title: 'QOWA KTER +40%', desc: 'Moteur sghir b performance kbira w couple mtin.', color: '#00E5FF' },
+      { tag: 'ÉCONOMIE', title: 'CONSOMMATION QAL', desc: "Burn efficace dyal l'essence/diesel f trig.", color: '#00FFA3' },
+      { tag: 'ÉCOLOGIE', title: 'CO2 MQELL', desc: "Downsizing kaynqes men inbi3athat d'ghaz.", color: '#8B5CF6' },
+    ],
+    kpi: { leftVal: '150k', leftLbl: 'RPM TURBINE', rightVal: '+40%', rightLbl: 'GAIN COUPLE' },
+  };
+
+  let T = window.__TOPIC || DEFAULT_TOPIC;
+  let DUR = Number(T.duration || 48);
+
+  const C = {
+    text: '#F2F6FF',
+    muted: '#8DA0C2',
+    dim: '#4A5D80',
+    red: '#FF2E54',
+    green: '#00FFA3',
+    violet: '#8B5CF6',
+    amber: '#FFB020',
+  };
+  const F_DISP = "'Lato', 'Roboto', sans-serif";
+  const F_BODY = "'Roboto', 'Lato', sans-serif";
+  const F_MONO = "'JetBrains Mono', 'Liberation Mono', monospace";
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp(x), 3);
+  const easeOutExpo = x => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(x)));
+  const easeOutBack = x => {
+    x = clamp(x);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+  const beatPulse = (t, sharp = 4.5) => Math.pow(1 - ((t / BEAT) % 1), sharp);
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123; return x - Math.floor(x); };
+
+  function hexA(hex, a) {
+    if (!hex || !hex.startsWith('#')) return hex;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r},${g},${b},${clamp(a).toFixed(3)})`;
+  }
+
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function glass(x, y, w, h, r, border, fill = 'rgba(10,16,32,0.86)', glow = 0) {
+    ctx.save();
+    if (glow > 0) { ctx.shadowColor = border; ctx.shadowBlur = glow; }
+    rr(x, y, w, h, r);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.shadowBlur = 0;
+    const g = ctx.createLinearGradient(x, y, x, y + h * 0.4);
+    g.addColorStop(0, 'rgba(255,255,255,0.08)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    rr(x, y, w, h, r); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = border; ctx.stroke();
+    ctx.restore();
+  }
+
+  function gText(txt, x, y, font, col, glowCol, blur = 18, align = 'center') {
+    ctx.save();
+    ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle';
+    if (blur > 0) { ctx.shadowColor = glowCol || col; ctx.shadowBlur = blur; }
+    ctx.fillStyle = col;
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+
+  function pill(x, y, text, col, bg, size = 22, px = 22, h = 46, align = 'center') {
+    ctx.save();
+    ctx.font = `700 ${size}px ${F_MONO}`;
+    const pw = ctx.measureText(text).width + px * 2;
+    const left = align === 'center' ? x - pw / 2 : (align === 'right' ? x - pw : x);
+    rr(left, y - h / 2, pw, h, h / 2);
+    ctx.fillStyle = bg || hexA(col, 0.14); ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = col; ctx.stroke();
+    ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, left + pw / 2, y + 1);
+    ctx.restore();
+  }
+
+  function wrapCenter(text, x, y, maxW, lh, font, col) {
+    ctx.save();
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const words = String(text || '').split(' ');
+    const lines = []; let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    const th = (lines.length - 1) * lh;
+    lines.forEach((ln, i) => ctx.fillText(ln, x, y - th / 2 + i * lh));
+    ctx.restore();
+  }
+
+  function wrapLeft(text, x, y, maxW, lh, font, col) {
+    ctx.save();
+    ctx.font = font; ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const words = String(text || '').split(' ');
+    let cur = '', lineIdx = 0;
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        ctx.fillText(cur, x, y + lineIdx * lh); lineIdx++; cur = w;
+      } else cur = test;
+    }
+    if (cur) ctx.fillText(cur, x, y + lineIdx * lh);
+    ctx.restore();
+  }
+
+  const PARTICLES = Array.from({ length: 56 }, (_, i) => ({
+    x: hash(i * 3.1) * W, y: hash(i * 7.3) * H,
+    r: 1.4 + hash(i * 11.7) * 3.2,
+    vy: 16 + hash(i * 5.9) * 34, vx: (hash(i * 13.1) - 0.5) * 16,
+    p: hash(i * 23.9) * Math.PI * 2, alt: i % 3 === 0,
+  }));
+
+  function sceneAlpha(t, s, e, fi = 0.4, fo = 0.35) {
+    if (t < s || t > e) return 0;
+    return Math.min(easeOutCubic((t - s) / fi), easeOutCubic((e - t) / fo));
+  }
+
+  function drawBg(t, accent) {
+    const bg = ctx.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, H * 0.72);
+    bg.addColorStop(0, '#0E1730'); bg.addColorStop(0.55, '#070B18'); bg.addColorStop(1, '#03040A');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    const pulse = beatPulse(t, 4) * 0.085;
+    const aura = ctx.createRadialGradient(W / 2, H * 0.46, 30, W / 2, H * 0.46, 620);
+    aura.addColorStop(0, hexA(accent, 0.14 + pulse));
+    aura.addColorStop(0.55, hexA(T.accent2 || C.violet, 0.05 + pulse * 0.4));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura; ctx.fillRect(0, 0, W, H);
+
+    // Perspective grid
+    ctx.save();
+    const hy = 1300;
+    ctx.lineWidth = 1.5;
+    for (let i = -8; i <= 8; i++) {
+      ctx.strokeStyle = hexA(accent, 0.13);
+      ctx.beginPath(); ctx.moveTo(W / 2 + i * 24, hy); ctx.lineTo(W / 2 + i * 165, H + 40); ctx.stroke();
+    }
+    const scr = (t * 0.65) % 1;
+    for (let j = 0; j < 13; j++) {
+      const p = (j + scr) / 13;
+      const y = hy + Math.pow(p, 2.2) * (H - hy + 40);
+      ctx.strokeStyle = hexA(accent, 0.03 + p * 0.15);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    const gf = ctx.createLinearGradient(0, hy - 20, 0, hy + 120);
+    gf.addColorStop(0, '#070B18'); gf.addColorStop(1, 'rgba(7,11,24,0)');
+    ctx.fillStyle = gf; ctx.fillRect(0, hy - 20, W, 140);
+    ctx.restore();
+
+    ctx.save();
+    for (const p of PARTICLES) {
+      const px = (p.x + p.vx * t + W * 4) % W;
+      const py = (p.y - p.vy * t + H * 4) % H;
+      ctx.globalAlpha = 0.18 + 0.25 * Math.sin(t * 2 + p.p);
+      ctx.fillStyle = p.alt ? (T.accent2 || C.green) : accent;
+      ctx.beginPath(); ctx.arc(px, py, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHUD(t, chLabel, accent) {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(0, 0, W, 8);
+    const pg = ctx.createLinearGradient(0, 0, W * clamp(t / DUR), 0);
+    pg.addColorStop(0, T.accent2 || C.violet); pg.addColorStop(1, accent);
+    ctx.fillStyle = pg; ctx.fillRect(0, 0, W * clamp(t / DUR), 8);
+
+    // Corner brackets
+    ctx.save();
+    ctx.strokeStyle = hexA(accent, 0.45); ctx.lineWidth = 3;
+    const m = 42, len = 32;
+    ctx.beginPath(); ctx.moveTo(m, m + len + 26); ctx.lineTo(m, m + 26); ctx.lineTo(m + len, m + 26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W - m - len, m + 26); ctx.lineTo(W - m, m + 26); ctx.lineTo(W - m, m + len + 26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(m, H - m - len); ctx.lineTo(m, H - m); ctx.lineTo(m + len, H - m); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W - m - len, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - len); ctx.stroke();
+    ctx.restore();
+
+    const hf = t > DUR - 5.2 ? clamp(1 - (t - (DUR - 5.2)) / 0.5) : 1;
+    if (hf > 0.01) {
+      ctx.save(); ctx.globalAlpha = hf;
+      glass(56, 86, 300, 60, 30, hexA(accent, 0.45), 'rgba(7,12,26,0.85)');
+      ctx.fillStyle = accent; ctx.shadowColor = accent; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(92, 116, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = `800 24px ${F_MONO}`; ctx.fillStyle = C.text; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('MALDINO TECH', 114, 117);
+      pill(W - 56, 116, chLabel, accent, hexA(accent, 0.12), 20, 22, 52, 'right');
+      ctx.restore();
+    }
+  }
+
+  function header(t, start, tag, title, sub, col) {
+    const p1 = easeOutBack((t - start - 0.05) / 0.45);
+    const p2 = easeOutExpo((t - start - 0.14) / 0.5);
+    ctx.save();
+    ctx.translate(W / 2, 228); ctx.scale(0.82 + 0.18 * p1, 0.82 + 0.18 * p1);
+    ctx.globalAlpha = clamp(p1);
+    pill(0, 0, tag, col, hexA(col, 0.14), 22, 24, 46);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = p2;
+    gText(title, W / 2, 312 + (1 - p2) * 28, `900 62px ${F_DISP}`, C.text, hexA(col, 0.55), 22);
+    ctx.fillStyle = col; ctx.fillRect(W / 2 - 140 * p2, 358, 280 * p2, 4);
+    if (sub) gText(sub, W / 2, 400, `600 30px ${F_BODY}`, C.muted, null, 0);
+    ctx.restore();
+  }
+
+  function drawReactorEmblem(cx, cy, r, t, col1, col2) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Outer rotating dashed ring
+    ctx.save(); ctx.rotate(t * 0.9);
+    ctx.setLineDash([28, 16]); ctx.strokeStyle = hexA(col1, 0.7); ctx.lineWidth = 5;
+    ctx.shadowColor = col1; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(0, 0, r + 36, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    // Inner counter-rotating arc ring
+    ctx.save(); ctx.rotate(-t * 1.6);
+    ctx.strokeStyle = hexA(col2, 0.75); ctx.lineWidth = 8;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      ctx.beginPath(); ctx.arc(0, 0, r, a, a + 0.9); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Turbine blades
+    ctx.save(); ctx.rotate(t * 3.8);
+    ctx.fillStyle = '#121D36';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = hexA(col1, 0.65); ctx.lineWidth = 4;
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.quadraticCurveTo(r * 0.35, -r * 0.32, r * 0.72, -r * 0.14);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Glowing core
+    const pulse = 1 + 0.08 * beatPulse(t, 4);
+    ctx.fillStyle = col1; ctx.shadowColor = col1; ctx.shadowBlur = 32;
+    ctx.beginPath(); ctx.arc(0, 0, 34 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#050812';
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Normalized 7-scene timeline across DUR seconds
+  window.setTopic = function(topicObj) {
+    T = topicObj;
+    DUR = Number(T.duration || 48);
+  };
+
+  window.setFrame = function(t) {
+    t = clamp(t, 0, DUR);
+    const f = t / DUR;
+    const acc = T.accent || '#00E5FF';
+    const acc2 = T.accent2 || '#00FFA3';
+
+    let ch = '01 / INTRO', col = acc;
+    if (f >= 0.14 && f < 0.30) { ch = '02 / COMPARATIF'; col = C.red; }
+    else if (f >= 0.30 && f < 0.48) { ch = '03 / COMPOSANTS'; col = acc; }
+    else if (f >= 0.48 && f < 0.64) { ch = '04 / SIGNAL'; col = f > 0.56 ? C.red : acc; }
+    else if (f >= 0.64 && f < 0.78) { ch = '05 / CYCLE'; col = acc2; }
+    else if (f >= 0.78 && f < 0.90) { ch = '06 / IMPORTANCE'; col = C.green; }
+    else if (f >= 0.90) { ch = '07 / OUTRO'; col = acc; }
+
+    drawBg(t, col);
+
+    // Scene bounds
+    const s1 = [0, DUR * 0.14], s2 = [DUR * 0.14, DUR * 0.30], s3 = [DUR * 0.30, DUR * 0.48];
+    const s4 = [DUR * 0.48, DUR * 0.64], s5 = [DUR * 0.64, DUR * 0.78], s6 = [DUR * 0.78, DUR * 0.90], s7 = [DUR * 0.90, DUR];
+
+    // ---- S1 INTRO ----
+    let a = sceneAlpha(t, s1[0], s1[1], 0.35, 0.35);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const p = easeOutBack(t / 0.65);
+      drawReactorEmblem(W / 2, 610, 175 * (0.7 + 0.3 * clamp(p)), t, acc, acc2);
+      pill(W / 2, 935, `MALDINO TECH · ${T.badge || 'AUTO TECH'}`, acc, hexA(acc, 0.14), 22, 26, 48);
+      const tg = ctx.createLinearGradient(160, 0, W - 160, 0);
+      tg.addColorStop(0, acc); tg.addColorStop(0.5, '#FFFFFF'); tg.addColorStop(1, acc2);
+      gText(T.title, W / 2, 1085, `900 84px ${F_DISP}`, tg, acc, 32);
+      gText(T.subtitle || '', W / 2, 1178, `600 32px ${F_MONO}`, acc, acc, 10);
+      glass(84, 1345, W - 168, 185, 28, hexA(acc, 0.55), 'rgba(8,14,30,0.9)', 24);
+      wrapCenter(T.question || T.hook, W / 2, 1437, W - 250, 48, `700 36px ${F_BODY}`, C.text);
+      ctx.restore();
+    }
+
+    // ---- S2 COMPARE ----
+    a = sceneAlpha(t, s2[0], s2[1]);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const lt = t - s2[0];
+      header(t, s2[0], '02 · COMPARATIF', 'BLA vs B SYSTÈME', T.hook, C.red);
+
+      // Bad card
+      const p1 = easeOutExpo(lt / 0.55);
+      glass(68, 490 + (1 - p1) * 30, W - 136, 430, 30, hexA(C.red, 0.7), 'rgba(26,10,16,0.9)', 26);
+      pill(230, 560, `✕  ${T.compareBad.label}`, C.red, 'rgba(255,46,84,0.18)', 24, 22, 48);
+      gText(T.compareBad.stat, W / 2, 685, `900 44px ${F_MONO}`, C.red, C.red, 16);
+      rr(140, 745, W - 280, 26, 13); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+      rr(140, 745, (W - 280) * 0.38 * p1, 26, 13); ctx.fillStyle = C.red; ctx.fill();
+      wrapCenter(T.compareBad.msg, W / 2, 845, W - 220, 44, `700 32px ${F_BODY}`, '#FFD4DC');
+
+      // Good card
+      const p2 = easeOutExpo((lt - 0.8) / 0.55);
+      ctx.save(); ctx.globalAlpha = a * clamp(p2);
+      glass(68, 980 + (1 - p2) * 30, W - 136, 430, 30, hexA(C.green, 0.7), 'rgba(8,24,24,0.9)', 26);
+      pill(230, 1050, `✓  ${T.compareGood.label}`, C.green, 'rgba(0,255,163,0.16)', 24, 22, 48);
+      gText(T.compareGood.stat, W / 2, 1175, `900 44px ${F_MONO}`, C.green, C.green, 16);
+      rr(140, 1235, W - 280, 26, 13); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+      rr(140, 1235, (W - 280) * 0.94 * p2, 26, 13); ctx.fillStyle = C.green; ctx.fill();
+      wrapCenter(T.compareGood.msg, W / 2, 1335, W - 220, 44, `700 32px ${F_BODY}`, '#C8FFE8');
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // ---- S3 COMPONENTS (2x2 GRID) ----
+    a = sceneAlpha(t, s3[0], s3[1]);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const lt = t - s3[0];
+      header(t, s3[0], '03 · COMPOSANTS', 'LES 4 COMPOSANTS', `Mnin kaytkewen ${T.title}?`, acc);
+      const cw = 456, ch = 430, gap = 30;
+      const sx = (W - (cw * 2 + gap)) / 2, sy = 520;
+      (T.components || []).slice(0, 4).forEach((cp, i) => {
+        const x = sx + (i % 2) * (cw + gap), y = sy + Math.floor(i / 2) * (ch + gap);
+        const p = easeOutBack((lt - i * 0.6) / 0.55);
+        if (p <= 0) return;
+        const c = cp.color || acc;
+        ctx.save();
+        ctx.globalAlpha = a * clamp(p);
+        ctx.translate(x + cw / 2, y + ch / 2 + (1 - clamp(p)) * 30);
+        ctx.scale(0.88 + 0.12 * clamp(p), 0.88 + 0.12 * clamp(p));
+        glass(-cw / 2, -ch / 2, cw, ch, 30, hexA(c, 0.7), 'rgba(9,15,32,0.92)', 22);
+        pill(-cw / 2 + 66, -ch / 2 + 54, cp.num, c, hexA(c, 0.16), 26, 20, 48);
+        // Animated mini ring icon
+        ctx.save(); ctx.translate(cw / 2 - 64, -ch / 2 + 64); ctx.rotate(t * (1.2 + i * 0.4));
+        ctx.strokeStyle = c; ctx.lineWidth = 4;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.restore();
+        wrapLeft(cp.title, -cw / 2 + 34, -ch / 2 + 125, cw - 68, 42, `900 34px ${F_DISP}`, C.text);
+        ctx.fillStyle = c; ctx.fillRect(-cw / 2 + 34, -ch / 2 + 225, 92, 4);
+        wrapLeft(cp.desc, -cw / 2 + 34, -ch / 2 + 255, cw - 68, 38, `500 28px ${F_BODY}`, C.muted);
+        ctx.restore();
+      });
+      pill(W / 2, 1500, '01  →  02  →  03  →  04', acc, hexA(acc, 0.14), 24, 30, 54);
+      ctx.restore();
+    }
+
+    // ---- S4 SIGNAL OSCILLOSCOPE ----
+    a = sceneAlpha(t, s4[0], s4[1]);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const lt = t - s4[0];
+      const isAlert = lt > (s4[1] - s4[0]) * 0.52;
+      const sc = isAlert ? C.red : acc;
+      header(t, s4[0], '04 · L\'SIGNAL', T.signal.title, T.signal.tag, sc);
+      glass(64, 495, W - 128, 660, 32, hexA(sc, 0.6), 'rgba(4,9,20,0.94)', 26);
+      pill(W / 2, 560, isAlert ? `⚠  ${T.signal.alertText}` : `●  ${T.signal.okText}`, sc, hexA(sc, 0.16), 24, 26, 50);
+
+      // Oscilloscope grid
+      const gx = 104, gy = 635, gw = W - 208, gh = 450;
+      ctx.strokeStyle = hexA(sc, 0.13); ctx.lineWidth = 1.5;
+      for (let x = gx; x <= gx + gw; x += gw / 10) { ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy + gh); ctx.stroke(); }
+      for (let y = gy; y <= gy + gh; y += gh / 5) { ctx.beginPath(); ctx.moveTo(gx, y); ctx.lineTo(gx + gw, y); ctx.stroke(); }
+
+      // Waveform
+      ctx.save();
+      ctx.beginPath(); ctx.lineWidth = 7; ctx.strokeStyle = sc; ctx.shadowColor = sc; ctx.shadowBlur = 22;
+      for (let i = 0; i <= 220; i++) {
+        const u = i / 220;
+        const px = gx + u * gw;
+        const amp = isAlert ? (u > 0.6 ? 0.85 : 0.35 + u * 0.5) : 0.68;
+        const freq = isAlert ? 22 : 12;
+        const py = gy + gh / 2 - Math.sin(u * freq - t * 6.5) * (gh * 0.34 * amp);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.restore();
+
+      glass(76, 1255, W - 152, 220, 28, hexA(sc, 0.55), 'rgba(8,14,28,0.92)', 22);
+      wrapCenter(isAlert ? T.signal.descAlert : T.signal.descOk, W / 2, 1365, W - 240, 48, `700 36px ${F_BODY}`, C.text);
+      ctx.restore();
+    }
+
+    // ---- S5 CYCLE 3 ÉTAPES ----
+    a = sceneAlpha(t, s5[0], s5[1]);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const lt = t - s5[0];
+      const segDur = (s5[1] - s5[0]) / 3;
+      const idx = Math.min(2, Math.floor(lt / segDur));
+      const cur = (T.cycle || [])[idx] || { step: '01 CYCLE', detail: '', bar: 100, color: acc };
+      header(t, s5[0], '05 · FONCTIONNEMENT', 'KIFACH KAYKHDEM?', 'Cycle f 3 étapes', cur.color);
+
+      (T.cycle || []).slice(0, 3).forEach((st, i) => {
+        const y = 495 + i * 245;
+        const active = i === idx;
+        glass(72, y, W - 144, 210, 28, hexA(st.color, active ? 0.95 : 0.3), active ? hexA(st.color, 0.12) : 'rgba(8,14,28,0.85)', active ? 28 : 0);
+        pill(230, y + 62, st.step, st.color, hexA(st.color, 0.18), 24, 22, 48);
+        wrapLeft(st.detail, 112, y + 110, W - 240, 42, `700 32px ${F_BODY}`, active ? C.text : C.muted);
+      });
+
+      // Dynamic gauge bar
+      glass(72, 1280, W - 144, 200, 28, hexA(cur.color, 0.65), 'rgba(8,14,28,0.92)', 22);
+      gText(cur.step, W / 2, 1345, `900 42px ${F_MONO}`, cur.color, cur.color, 14);
+      rr(130, 1405, W - 260, 28, 14); ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+      rr(130, 1405, (W - 260) * clamp((cur.bar || 90) / 140), 28, 14); ctx.fillStyle = cur.color; ctx.fill();
+      ctx.restore();
+    }
+
+    // ---- S6 IMPORTANCE & KPI ----
+    a = sceneAlpha(t, s6[0], s6[1]);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      const lt = t - s6[0];
+      header(t, s6[0], '06 · SÉCURITÉ & GAIN', "L'AHAMIYA DYALO", `3lach ${T.title} mohim?`, C.green);
+      (T.benefits || []).slice(0, 3).forEach((b, i) => {
+        const y = 486 + i * 305;
+        const p = easeOutBack((lt - i * 0.45) / 0.5);
+        if (p <= 0) return;
+        ctx.save(); ctx.globalAlpha = a * clamp(p);
+        glass(72, y + (1 - clamp(p)) * 30, W - 144, 265, 28, hexA(b.color, 0.72), 'rgba(8,14,30,0.92)', 24);
+        pill(116, y + 66, b.tag, b.color, hexA(b.color, 0.16), 21, 20, 42, 'left');
+        ctx.font = `900 40px ${F_DISP}`; ctx.fillStyle = C.text; ctx.textAlign = 'left';
+        ctx.fillText(b.title, 116, y + 136);
+        wrapLeft(b.desc, 116, y + 170, W - 232, 38, `500 28px ${F_BODY}`, C.muted);
+        ctx.restore();
+      });
+
+      const k = T.kpi || { leftVal: '100%', leftLbl: 'ACTIF', rightVal: '<20ms', rightLbl: 'RÉACTION' };
+      glass(72, 1445, W - 144, 156, 28, hexA(C.green, 0.7), 'rgba(7,22,24,0.92)', 24);
+      gText(k.leftVal, 290, 1502, `900 64px ${F_MONO}`, acc, acc, 18);
+      ctx.font = `700 21px ${F_MONO}`; ctx.fillStyle = C.muted; ctx.textAlign = 'center';
+      ctx.fillText(k.leftLbl, 290, 1562);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(W / 2, 1475, 3, 96);
+      gText(k.rightVal, W - 290, 1502, `900 64px ${F_MONO}`, C.green, C.green, 18);
+      ctx.font = `700 21px ${F_MONO}`; ctx.fillStyle = C.muted;
+      ctx.fillText(k.rightLbl, W - 290, 1562);
+      ctx.restore();
+    }
+
+    // ---- S7 OUTRO ----
+    a = sceneAlpha(t, s7[0], s7[1], 0.45, 0.45);
+    if (a > 0) {
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.save(); ctx.translate(W / 2, 760);
+      ctx.rotate(t * 0.6); ctx.strokeStyle = hexA(acc, 0.65); ctx.lineWidth = 4; ctx.setLineDash([40, 18]);
+      ctx.beginPath(); ctx.arc(0, 0, 200, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+      ctx.save(); ctx.translate(W / 2, 760);
+      ctx.fillStyle = '#091226'; ctx.shadowColor = acc; ctx.shadowBlur = 32;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 - Math.PI / 2;
+        if (i === 0) ctx.moveTo(Math.cos(ang) * 132, Math.sin(ang) * 132);
+        else ctx.lineTo(Math.cos(ang) * 132, Math.sin(ang) * 132);
+      }
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = acc; ctx.lineWidth = 5; ctx.stroke(); ctx.shadowBlur = 0;
+      const mg = ctx.createLinearGradient(-80, -50, 80, 50); mg.addColorStop(0, acc); mg.addColorStop(1, C.green);
+      gText('MT', 0, 6, `900 104px ${F_DISP}`, mg, acc, 28);
+      ctx.restore();
+
+      gText('MALDINO TECH', W / 2, 1080, `900 84px ${F_DISP}`, '#FFFFFF', acc, 28);
+      gText('TECH  ·  AUTO  ·  INNOVATION', W / 2, 1170, `700 28px ${F_MONO}`, C.muted, null, 0);
+      glass(92, 1285, W - 184, 192, 28, hexA(acc, 0.65), 'rgba(8,14,32,0.92)', 26);
+      gText("3ajbek l'vidéo?", W / 2, 1348, `900 44px ${F_DISP}`, C.text, null, 0);
+      gText('Koul nhar ma3louma tech jdida f Darija!', W / 2, 1412, `600 30px ${F_BODY}`, acc, null, 0);
+      pill(250, 1560, '♥  LIKE', C.red, 'rgba(255,46,84,0.16)', 26, 28, 60);
+      pill(540, 1560, '↗  SHARE', acc, hexA(acc, 0.16), 26, 28, 60);
+      pill(830, 1560, '+  FOLLOW', C.green, 'rgba(0,255,163,0.18)', 26, 28, 60);
+      ctx.restore();
+    }
+
+    drawHUD(t, ch, col);
+  };
+
+  window.getCanvasDataUrl = (type = 'image/jpeg', q = 0.94) => cv.toDataURL(type, q);
+
+  document.fonts.ready.then(() => {
+    window.setFrame(2.0);
+    window.__READY = true;
+  });
+})();
+</script>
+</body>
+</html>
